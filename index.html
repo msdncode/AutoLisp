@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>图王输入法自动切换 V1.2.4 · 软件发布页</title>
+  <meta name="description" content="图王输入法自动切换 V1.2.4：免费、离线的 AutoCAD 插件，命令栏锁定英文，文本编辑自动识别中英文，支持 AutoCAD 2010–2027。">
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --ink: #162033;
+      --muted: #5c6879;
+      --line: #e3e8ef;
+      --brand: #2457d6;
+      --brand-deep: #173a9b;
+      --brand-soft: #eaf1ff;
+      --accent: #0f9d76;
+      --accent-soft: #e6f7f1;
+      --warn: #b26a00;
+      --radius: 16px;
+      --shadow: 0 10px 30px rgba(22, 32, 51, .07);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    .wrap { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+    .site-header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(255,255,255,.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav { display: flex; align-items: center; gap: 26px; height: 68px; }
+    .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; letter-spacing: .2px; }
+    .logo-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      /*** background: linear-gradient(135deg, var(--brand), #4f86ff); ***/
+      color: #fff; display: grid; place-items: center; font-size: 15px; font-weight: 800;
+      box-shadow: 0 4px 12px rgba(36,87,214,.28);
+    }
+    .nav-links { display: flex; gap: 22px; margin-left: auto; font-size: 14px; color: var(--muted); }
+    .nav-links a:hover { color: var(--brand); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 11px 20px; border-radius: 10px; font-size: 14px; font-weight: 700;
+      border: 1px solid transparent; cursor: pointer; transition: .18s ease;
+    }
+    .btn-primary { background: var(--brand); color: #fff; box-shadow: 0 6px 16px rgba(36,87,214,.25); }
+    .btn-primary:hover { background: var(--brand-deep); transform: translateY(-1px); }
+    .btn-ghost { background: var(--surface); color: var(--ink); border-color: var(--line); }
+    .btn-ghost:hover { border-color: var(--brand); color: var(--brand); }
+    .btn-lg { padding: 14px 26px; font-size: 15px; border-radius: 12px; }
+
+    .hero { padding: 76px 0 46px; }
+    .hero-grid { display: grid; grid-template-columns: 1.25fr .75fr; gap: 48px; align-items: center; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px; padding: 6px 13px;
+      border-radius: 999px; background: var(--brand-soft); color: var(--brand);
+      font-size: 13px; font-weight: 700;
+    }
+    .eyebrow-green { background: var(--accent-soft); color: var(--accent); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+    h1 { font-size: clamp(32px, 5vw, 52px); line-height: 1.22; margin: 20px 0 16px; letter-spacing: -.5px; }
+    h1 em { font-style: normal; color: var(--brand); }
+    .lead { font-size: 17px; color: var(--muted); max-width: 620px; margin: 0 0 26px; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+    .pills { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
+      border: 1px solid var(--line); background: var(--surface); border-radius: 999px;
+      font-size: 13px; color: var(--muted);
+    }
+    .pill b { color: var(--ink); }
+    .hero-card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
+      box-shadow: var(--shadow); padding: 26px; position: relative; overflow: hidden;
+    }
+    .hero-card::before {
+      content: ""; position: absolute; inset: 0 0 auto 0; height: 4px;
+      background: linear-gradient(90deg, var(--brand), #6ea8ff, var(--accent));
+    }
+    .hero-card h3 { margin: 0 0 18px; font-size: 15px; color: var(--muted); font-weight: 600; }
+    .terminal {
+      background: #101828; color: #dce6ff; border-radius: 12px; padding: 16px;
+      font-family: Consolas, "Courier New", monospace; font-size: 13px; line-height: 2;
+    }
+    .terminal .prompt { color: #66d9a4; }
+    .terminal .cmd { color: #fff; font-weight: 700; }
+    .terminal .note { color: #8fa3c8; }
+    .result-list { margin-top: 18px; display: grid; gap: 10px; }
+    .result-row {
+      display: flex; align-items: center; gap: 10px; font-size: 13px;
+      padding: 9px 12px; border-radius: 10px; background: var(--bg);
+    }
+    .result-row span:first-child { color: var(--accent); font-weight: 800; }
+
+    .meta-strip {
+      border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+      background: var(--surface); margin-top: 26px;
+    }
+    .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); }
+    .meta-item { padding: 20px 10px; text-align: center; border-right: 1px solid var(--line); }
+    .meta-item:last-child { border-right: 0; }
+    .meta-item small { display: block; font-size: 12px; color: var(--muted); }
+    .meta-item strong { display: block; font-size: 19px; margin-top: 4px; }
+
+    section { padding: 62px 0; }
+    .sec-head { margin-bottom: 28px; }
+    .sec-tag { color: var(--brand); font-size: 13px; font-weight: 800; letter-spacing: 1px; }
+    .sec-head h2 { font-size: 30px; margin: 6px 0 8px; letter-spacing: -.3px; }
+    .sec-head p { color: var(--muted); margin: 0; }
+
+    .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 24px; box-shadow: var(--shadow);
+    }
+    .feature-num {
+      width: 38px; height: 38px; border-radius: 10px; background: var(--brand-soft);
+      color: var(--brand); font-weight: 800; display: grid; place-items: center; margin-bottom: 14px;
+    }
+    .card h3 { font-size: 17px; margin: 0 0 8px; }
+    .card p { color: var(--muted); font-size: 14px; margin: 0; }
+    .plain-list { margin: 14px 0 0; padding-left: 18px; color: var(--muted); font-size: 14px; }
+    .plain-list li { margin-bottom: 9px; }
+    .plain-list li::marker { color: var(--brand); }
+
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .rules { counter-reset: rule; }
+    .rule {
+      display: flex; gap: 12px; align-items: flex-start; padding: 13px 0;
+      border-bottom: 1px dashed var(--line); font-size: 14px;
+    }
+    .rule:last-child { border-bottom: 0; }
+    .rule::before {
+      counter-increment: rule; content: counter(rule);
+      flex: 0 0 24px; height: 24px; border-radius: 7px; background: var(--accent-soft);
+      color: var(--accent); font-weight: 800; display: grid; place-items: center; font-size: 12px;
+    }
+	.rule>span{ display: flex; gap: 6px;}
+
+    .cmd-box {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px;
+      background: var(--bg); margin-bottom: 10px;
+    }
+    .cmd-box code { font-family: Consolas, "Courier New", monospace; font-size: 15px; font-weight: 700; color: var(--brand); }
+    .cmd-box small { display: block; color: var(--muted); font-size: 12px; }
+    .copy {
+      border: 1px solid var(--line); background: var(--surface); color: var(--muted);
+      border-radius: 8px; padding: 6px 11px; font-size: 12px; cursor: pointer; white-space: nowrap;
+    }
+    .copy:hover { color: var(--brand); border-color: var(--brand); }
+
+    .steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; counter-reset: step; }
+    .step { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 16px; }
+    .step::before {
+      counter-increment: step; content: "0" counter(step);
+      display: block; color: var(--brand); font-size: 22px; font-weight: 800; margin-bottom: 10px;
+    }
+    .step h4 { margin: 0 0 6px; font-size: 14px; }
+    .step p { margin: 0; font-size: 13px; color: var(--muted); }
+    .note-box {
+      margin-top: 16px; padding: 14px 18px; border-left: 3px solid var(--warn);
+      background: #fff9ee; border-radius: 8px; font-size: 13px; color: #6b542e;
+    }
+
+    .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 620px; }
+    th, td { padding: 13px 18px; text-align: left; border-bottom: 1px solid var(--line); }
+    th { background: var(--bg); font-size: 13px; color: var(--muted); font-weight: 700; }
+    tr:last-child td { border-bottom: 0; }
+    .yes { color: var(--accent); font-weight: 700; }
+    .no { color: #aab2be; }
+
+    .download-band {
+      background: linear-gradient(135deg, #173a9b, #2457d6 60%, #3f7bf0);
+      color: #fff; border-radius: 22px; padding: 40px;
+      display: grid; grid-template-columns: 1fr auto; gap: 30px; align-items: center;
+    }
+    .download-band h2 { margin: 0 0 10px; font-size: 28px; }
+    .download-band p { margin: 0 0 8px; opacity: .88; }
+    .download-band .file { font-family: Consolas, monospace; font-size: 12px; opacity: .72; }
+    .download-panel {
+      background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.3);
+      border-radius: 16px; padding: 20px; min-width: 250px; text-align: center;
+    }
+    .btn-white { background: #fff; color: var(--brand-deep); width: 100%; }
+    .btn-white:hover { transform: translateY(-1px); background: #f0f5ff; }
+    .download-panel small { display: block; margin-top: 10px; opacity: .8; font-size: 12px; }
+
+    footer { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--muted); font-size: 13px; }
+    .footer-row { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; }
+    footer a { color: var(--brand); }
+    footer a:hover { text-decoration: underline; }
+
+    @media (max-width: 900px) {
+      .hero-grid, .split { grid-template-columns: 1fr; }
+      .features { grid-template-columns: repeat(2, 1fr); }
+      .steps { grid-template-columns: repeat(2, 1fr); }
+      .download-band { grid-template-columns: 1fr; padding: 28px; }
+      .nav-links { display: none; }
+    }
+    @media (max-width: 600px) {
+      .features, .steps, .meta-grid { grid-template-columns: 1fr; }
+      .meta-item { border-right: 0; border-bottom: 1px solid var(--line); }
+      .hero { padding-top: 48px; }
+      section { padding: 46px 0; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap nav">
+      <a class="logo" href="#top"><span class="logo-mark"><img src="data:image/jpeg;base64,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" width="32"></span>图王输入法自动切换</a>
+      <a href="#top">AutoLisp.cn</a>
+	  <nav class="nav-links">
+        <a href="#features">功能特性</a>
+        <a href="#guide">安装设置</a>
+        <a href="#compat">支持版本</a>
+        <a href="#download">下载</a>
+      </nav>
+      <a class="btn btn-primary" href="#download">立即下载</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <div class="wrap hero">
+      <div class="hero-grid">
+        <div>
+          <span class="eyebrow"><span class="dot"></span>AutoCAD 插件 · V1.2.4 正式版</span>
+          <h1>命令栏<em>锁定英文</em><br>文本、标注、编辑自动切换</h1>
+          <p class="lead">专为 CAD 绘图中的中英文切换痛点设计：输入命令永远是英文状态，文字、标注、属性编辑按内容自动识别。完全离线、永久免费，让注意力回到图纸本身。</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary btn-lg" href="#download">免费下载 V1.2.4 ↓</a>
+            <a class="btn btn-ghost btn-lg" href="#guide">查看安装指南</a>
+          </div>
+          <div class="pills">
+            <span class="pill">✓ <b>免费使用</b>，无功能限制</span>
+            <span class="pill">✓ <b>离线运行</b>，本地无延迟</span>
+            <span class="pill">✓ 支持 <b>AutoCAD 2010–2027</b></span>
+          </div>
+        </div>
+        <div class="hero-card">
+          <h3>它在 CAD 里做了什么？</h3>
+          <div class="terminal">
+            <div><span class="prompt">命令:</span> <span class="cmd">L</span> <span class="note">→ 画线，英文输入，命令永远有效</span></div>
+            <div><span class="prompt">命令:</span> <span class="cmd">TEXT</span> <span class="note">→ 自动切中文，直接写内容</span></div>
+            <div><span class="prompt">双击:</span> <span class="cmd">中文标注</span> <span class="note">→ 中文输入法</span></div>
+            <div><span class="prompt">双击:</span> <span class="cmd">English text</span> <span class="note">→ 英文输入法</span></div>
+          </div>
+          <div class="result-list">
+            <div class="result-row"><span>✓</span><span>不用再手动按 Shift 切中英文</span></div>
+            <div class="result-row"><span>✓</span><span>不会再因中文输入法导致命令失效</span></div>
+            <div class="result-row"><span>✓</span><span>设置一次，之后自动运行</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="meta-strip">
+      <div class="wrap meta-grid">
+        <div class="meta-item"><small>当前版本</small><strong>V1.2.4</strong></div>
+        <div class="meta-item"><small>最近更新</small><strong>2026 / 03</strong></div>
+        <div class="meta-item"><small>设置命令</small><strong>TWSRF</strong></div>
+        <div class="meta-item"><small>授权方式</small><strong>免费 · 离线</strong></div>
+      </div>
+    </div>
+
+    <section id="features">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sec-tag">FEATURES</span>
+          <h2>五项核心功能</h2>
+          <p>从命令输入到文本编辑，覆盖 CAD 绘图中最频繁的中英文切换场景。</p>
+        </div>
+        <div class="features">
+          <div class="card"><div class="feature-num">01</div><h3>命令栏锁定英文</h3><p>无论当前系统输入法是什么，命令行输入始终保持英文状态。L 画线、C 画圆、TR 修剪，命令不再因中文输入而失效。</p></div>
+          <div class="card"><div class="feature-num">02</div><h3>指定命令自动切中文</h3><p>对 TEXT、MTEXT、DIM 等需要写内容的命令，执行后自动切换到中文输入法；自定义命令列表支持 wcmatch 通配符。</p></div>
+          <div class="card"><div class="feature-num">03</div><h3>对话框文本框智能识别</h3><p>属性编辑、块编辑、标注文字修改等对话框内，根据已有内容自动匹配中英文输入状态，空内容按预设处理。</p></div>
+          <div class="card"><div class="feature-num">04</div><h3>双击文字自动转换</h3><p>双击单行文本（TEXT）或多行文本（MTEXT），按内容语言自动切换：中文说明切中文，英文标注切英文。</p></div>
+          <div class="card"><div class="feature-num">05</div><h3>块属性文本自动转换</h3><p>双击块中的属性文字（ATTRIB）同样自动判断语言构成，编辑属性不再需要先切换输入法。</p></div>
+          <div class="card"><div class="feature-num">06</div><h3>轻量离线运行</h3><p>纯本地 ARX 插件，无需联网、不上传数据、不依赖云端识别；加载后随 CAD 启动，几乎没有额外延迟。</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="rules">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sec-tag">HOW IT WORKS</span>
+          <h2>切换规则与快捷命令</h2>
+          <p>规则简单可预期；记住两个命令，就能完成加载和设置。</p>
+        </div>
+        <div class="split">
+          <div class="card rules">
+            <h3 style="margin:0 0 12px">自动中英文转换规则</h3>
+            <div class="rule"><span>内容<strong>全部为英文字符</strong>时，自动切换为英文输入状态。</span></div>
+            <div class="rule"><span>内容<strong>包含中文字符</strong>时，自动转为中文输入状态。</span></div>
+            <div class="rule"><span>内容<strong>为空</strong>时，根据设置自动转为英文或中文状态。</span></div>
+            <div class="rule"><span>内容<strong>全为大写</strong>时，根据设置自动转为大写输入状态。</span></div>
+            <div class="rule"><span>内容<strong>全为数字</strong>时，根据设置自动转为大写输入状态。</span></div>
+          </div>
+          <div class="card">
+            <h3 style="margin:0 0 14px">命令速查</h3>
+            <div class="cmd-box"><div><code>APPLOAD</code> 或 <code>AP</code><small>加载 ARX 插件 / 打开启动组设置</small></div><button class="copy" data-copy="APPLOAD">复制</button></div>
+            <div class="cmd-box"><div><code>TWSRF</code><small>打开插件设置面板，配置中文命令列表</small></div><button class="copy" data-copy="TWSRF">复制</button></div>
+            <div class="note-box" style="margin-top:14px">提示：命令行输入时始终保持英文；需要写中文内容的命令（如 TEXT、MTEXT、DIM）可加入设置列表。</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="guide">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sec-tag">GET STARTED</span>
+          <h2>安装 · 更新 · 卸载</h2>
+          <p>按下面的步骤操作，一次配置，长期自动运行。</p>
+        </div>
+        <div class="steps">
+          <div class="step"><h4>解压文件</h4><p>将对应 CAD 版本的 ARX 文件解压到任意指定文件夹。</p></div>
+          <div class="step"><h4>启动 CAD</h4><p>打开你正在使用的 AutoCAD 版本。</p></div>
+          <div class="step"><h4>输入 AP 空格</h4><p>在命令行输入 APPLOAD（或 AP）并回车，打开加载对话框。</p></div>
+          <div class="step"><h4>打开启动组</h4><p>在对话框右下角找到“启动组”，点击“内容”按钮。</p></div>
+          <div class="step"><h4>添加并重启</h4><p>点击“添加”，选择解压好的 ARX 文件，关闭对话框完成安装。</p></div>
+        </div>
+        <div class="split" style="margin-top:20px">
+          <div class="card"><h3 style="margin:0 0 10px">如何更新</h3><p style="color:var(--muted);font-size:14px;margin:0">关闭 CAD → 下载新版本文件 → 用对应 CAD 版本的 ARX 文件替换原文件 → 重新启动 CAD 即可。</p></div>
+          <div class="card"><h3 style="margin:0 0 10px">如何卸载</h3><p style="color:var(--muted);font-size:14px;margin:0">在命令行输入 AP 回车 → 启动组“内容” → 选中 TWSRFXX.ARX 点击“删除”；或者直接关闭 CAD 后删除解压出的文件。</p></div>
+        </div>
+        <div class="note-box">在 CAD 中加载的图王输入法自动切换插件为一次性加载，加载完毕后即可正常使用，无任何干扰，也不需要在每次启动 CAD 后重复加载。</div>
+      </div>
+    </section>
+
+    <section id="compat">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sec-tag">COMPATIBILITY</span>
+          <h2>支持的 AutoCAD 版本</h2>
+          <p>按压缩包内 ARX 文件整理；32 位支持至 AutoCAD 2020，2021 及以上仅提供 64 位版本。</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>AutoCAD 版本</th><th>32 位（Win32）</th><th>64 位（x64）</th><th>对应 ARX 文件</th></tr></thead>
+            <tbody>
+              <tr><td>2010–2012</td><td class="yes">✓ 支持</td><td class="yes">✓ 支持</td><td>TWSRF.A2010-2012.Win32 / x64.arx</td></tr>
+              <tr><td>2013–2014</td><td class="yes">✓ 支持</td><td class="yes">✓ 支持</td><td>TWSRF.A2013-2014.Win32 / x64.arx</td></tr>
+              <tr><td>2015–2016</td><td class="yes">✓ 支持</td><td class="yes">✓ 支持</td><td>TWSRF.A2015-2016.Win32 / x64.arx</td></tr>
+              <tr><td>2017</td><td class="yes">✓ 支持</td><td class="yes">✓ 支持</td><td>TWSRF.A2017.Win32 / x64.arx</td></tr>
+              <tr><td>2018</td><td class="yes">✓ 支持</td><td class="yes">✓ 支持</td><td>TWSRF.A2018.Win32 / x64.arx</td></tr>
+              <tr><td>2019–2020</td><td class="yes">✓ 支持</td><td class="yes">✓ 支持</td><td>TWSRF.A2019-2020.Win32 / x64.arx</td></tr>
+              <tr><td>2021–2024</td><td class="no">—</td><td class="yes">✓ 支持</td><td>TWSRF.A2021-2024.x64.arx</td></tr>
+              <tr><td>2025–2026</td><td class="no">—</td><td class="yes">✓ 支持</td><td>TWSRF.A2025-2026.x64.arx</td></tr>
+              <tr><td>2027</td><td class="no">—</td><td class="yes">✓ 支持</td><td>TWSRF.A2027.x64.arx</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="tianzheng">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sec-tag">TIANZHENG ARCHITECTURE</span>
+          <h2>支持天正建筑</h2>
+          <p>图王输入法自动切换支持天正建筑插件的工作环境。</p>
+        </div>
+        <div class="card">
+          <p style="font-size:16px;color:var(--ink);margin:0">✓ 支持天正建筑：命令栏锁定英文，文字编辑自动切换中英文，使用方式与 AutoCAD 环境一致，不需要额外的设置。</p>
+          <p style="font-size:16px;color:var(--ink);margin:0">✓ 支持天正建筑：天正文本，天正标注，天正对话框。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="download">
+      <div class="wrap">
+        <div class="download-band">
+          <div>
+            <h2>下载 V1.2.4 正式版</h2>
+            <p>免费 · 离线可用 · 包含 AutoCAD 2010–2027 全部 ARX 文件</p>
+            <p>解压后选择与你 CAD 版本、位数对应的 ARX 文件加载即可。</p>
+            <p class="file">twsrf-v1.2.4.zip · 约 2.4 MB · MD5: D808EEDC340ACC0FEEAF4E517466C4C2</p>
+          </div>
+          <div class="download-panel">
+            <a class="btn btn-white btn-lg" href="downloads/twsrf-v1.2.4.zip" download="图王输入法自动切换_V1.2.4_(2026.03).zip">↓ 立即下载安装包</a>
+            <small>加载命令 APPLOAD · 设置命令 TWSRF</small>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div class="footer-row">
+        <div>版权所有 © AutoLisp.cn &nbsp;·&nbsp; 交流 QQ 群： 3047706272 &nbsp;·&nbsp; 195326840</div>
+        <div>软件著作权归原作者所有，官方发布网站: http://www.autolisp.cn/
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    document.querySelectorAll('.copy').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var text = btn.getAttribute('data-copy');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () { flash(btn); });
+        } else {
+          var ta = document.createElement('textarea');
+          ta.value = text; document.body.appendChild(ta); ta.select();
+          document.execCommand('copy'); document.body.removeChild(ta); flash(btn);
+        }
+      });
+    });
+    function flash(btn) {
+      var old = btn.textContent;
+      btn.textContent = '已复制';
+      setTimeout(function () { btn.textContent = old; }, 1400);
+    }
+  </script>
+</body>
+</html>
